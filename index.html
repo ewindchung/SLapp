@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Stock SL Calculator</title>
+
+<meta name="theme-color" content="#0f5132"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+
+<style>
+/* =================== PASSWORD LOCK (added) =================== */
+.lockBackdrop{
+  position:fixed;
+  inset:0;
+  background:linear-gradient(180deg,#05080c,#020406);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+  padding:16px;
+}
+.lockCard{
+  width:min(420px, 100%);
+  background:linear-gradient(180deg,#111a26,#0b121b);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:20px;
+  padding:18px;
+}
+.lockTitle{
+  font-weight:950;
+  font-size:18px;
+  margin:0 0 10px 0;
+}
+.lockHint{
+  color:rgba(232,238,247,0.70);
+  font-size:13px;
+  margin:0 0 12px 0;
+}
+.lockInput{
+  width:100%;
+  border:1px solid rgba(255,255,255,0.14);
+  background:rgba(255,255,255,0.06);
+  color:#e8eef7;
+  font-size:18px;
+  font-weight:900;
+  border-radius:16px;
+  padding:14px 14px;
+  outline:none;
+  text-align:center;
+}
+.lockRow{
+  display:flex;
+  gap:10px;
+  margin-top:12px;
+}
+.lockBtn{
+  flex:1;
+  border:0;
+  border-radius:16px;
+  padding:14px 12px;
+  font-weight:950;
+  font-size:16px;
+  cursor:pointer;
+  color:#fff;
+}
+.lockUnlock{ background:#198754; }
+.lockClear{ background:#dc3545; }
+.lockErr{
+  min-height:18px;
+  margin-top:10px;
+  font-size:13px;
+  color:#ff8a8a;
+  text-align:center;
+}
+/* ============================================================= */
+
+:root{
+  --green:#198754;
+  --red:#dc3545;
+  --text:#e8eef7;
+  --muted:#9fb0c4;
+  --line:rgba(255,255,255,0.12);
+  --bg1:#0a0f16;
+  --bg2:#05080c;
+  --panel:#0f1620;
+  --panel2:#0b111a;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+  background:linear-gradient(180deg,var(--bg1),var(--bg2));
+  color:var(--text);
+}
+.app{
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:10px;
+  padding-top:calc(10px + env(safe-area-inset-top));
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));
+}
+
+/* ===== Top Screen ===== */
+.screen{
+  background:linear-gradient(180deg,#111a26,#0b121b);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:12px;
+  min-height:118px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:6px;
+}
+.titleRow{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.brand{
+  font-weight:900;
+  font-size:14px;
+  letter-spacing:0.2px;
+}
+.resultBig{
+  font-size:38px;
+  font-weight:950;
+  text-align:right;      /* ✅ SL on the right */
+  padding-right:6px;
+  line-height:1.06;
+  word-break:break-word;
+}
+.resultSub{
+  display:flex;
+  justify-content:flex-end;
+  gap:10px;
+  flex-wrap:wrap;
+  color:var(--muted);
+  font-size:12px;
+}
+.chip{
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.05);
+  padding:4px 8px;
+  border-radius:999px;
+}
+.warn{
+  font-size:12px;
+  color:#ff8a8a;
+  text-align:center;
+  min-height:16px;
+}
+
+/* ===== Main Panel ===== */
+.panel{
+  background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:10px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  flex:1;
+  min-height:0;
+}
+.grid3{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:8px;
+}
+.field{
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:8px;
+  min-width:0;
+}
+.label{
+  font-size:11px;
+  color:var(--muted);
+  font-weight:900;
+  letter-spacing:0.2px;
+}
+input,select{
+  width:100%;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  font-size:16px;
+  font-weight:900;
+  outline:none;
+  padding:2px 2px 0;
+}
+input::placeholder{color:rgba(159,176,196,0.65); font-weight:800}
+
+/* Buttons: Clear left smaller, Enter right larger */
+.btnRow{
+  display:grid;
+  grid-template-columns:0.85fr 1.35fr;
+  gap:8px;
+}
+.btn{
+  border:0;
+  border-radius:16px;
+  font-weight:950;
+  cursor:pointer;
+  color:#fff;
+}
+.btnClear{ background:var(--red); padding:14px; }
+.btnEnter{ background:var(--green); padding:18px; font-size:18px; }
+
+/* Default Loss */
+.sectionHead{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:12px;
+  font-weight:950;
+  margin-top:2px;
+}
+.sectionHead .hint{ color:var(--muted); font-weight:800; font-size:11px; }
+
+.presetRow{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;
+}
+.presetBtn{
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.06);
+  color:var(--text);
+  border-radius:14px;
+  padding:12px 6px;
+  font-weight:950;
+  cursor:pointer;
+}
+
+.grid2{
+  display:grid;
+  grid-template-columns:1.1fr 0.9fr;
+  gap:8px;
+}
+.grid2b{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+.ghostBtn{
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.06);
+  color:var(--text);
+  border-radius:14px;
+  padding:12px;
+  font-weight:950;
+  cursor:pointer;
+}
+
+/* Bottom History button */
+.bottomBar{
+  margin-top:auto;
+  display:flex;
+}
+.historyBtn{
+  width:100%;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.06);
+  color:var(--text);
+  border-radius:16px;
+  padding:14px 12px;
+  font-weight:950;
+  font-size:16px;
+  cursor:pointer;
+}
+
+/* ===== History Sheet (round page) ===== */
+.sheetBackdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.55);
+  display:none;
+  align-items:flex-end;
+  padding:10px;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));
+}
+.sheet{
+  width:100%;
+  max-height:80dvh;
+  background:linear-gradient(180deg,var(--panel),#070a0f);
+  border:1px solid var(--line);
+  border-radius:20px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+.sheetHeader{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px;
+  border-bottom:1px solid var(--line);
+}
+.sheetHeader .t{ font-weight:950; font-size:16px; }
+.sheetHeader .btns{ display:flex; gap:8px; }
+.smallBtn{
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.06);
+  color:var(--text);
+  border-radius:12px;
+  padding:8px 10px;
+  font-weight:900;
+  cursor:pointer;
+}
+.sheetBody{
+  padding:10px 12px 12px;
+  overflow:auto;
+}
+.list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.rowItem{
+  border:1px solid rgba(255,255,255,0.10);
+  background:rgba(255,255,255,0.04);
+  border-radius:14px;
+  padding:10px;
+}
+.rowTop{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12px;
+  color:var(--muted);
+  font-weight:800;
+}
+.rowMain{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px 10px;
+  margin-top:6px;
+  font-weight:950;
+}
+.k{ color:var(--muted); font-weight:800; font-size:12px; }
+.v{ text-align:right; font-size:14px; }
+.empty{
+  color:var(--muted);
+  font-size:13px;
+  padding:14px 6px;
+  text-align:center;
+}
+
+@media (max-width: 380px){
+  .resultBig{font-size:34px}
+  .btnEnter{padding:16px 10px}
+  .presetBtn{padding:10px 6px; font-size:13px}
+  .grid3{gap:6px}
+  .panel{gap:8px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- =================== PASSWORD LOCK (added) =================== -->
+<div id="lock" class="lockBackdrop" aria-label="Password lock">
+  <div class="lockCard">
+    <div class="lockTitle">Enter Password</div>
+    <div class="lockHint">This app is private. Please enter password to continue.</div>
+    <input id="pw" class="lockInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Password"/>
+    <div class="lockRow">
+      <button class="lockBtn lockClear" onclick="pwClear()">Clear</button>
+      <button class="lockBtn lockUnlock" onclick="pwUnlock()">Unlock</button>
+    </div>
+    <div id="pwErr" class="lockErr"></div>
+  </div>
+</div>
+<!-- ============================================================= -->
+
+<div class="app" id="app" style="display:none;">
+
+  <!-- Top screen -->
+  <div class="screen">
+    <div class="titleRow">
+      <div class="brand">Stock SL Calculator</div>
+      <div style="width:1px"></div>
+    </div>
+
+    <div class="resultBig" id="screenSL">—</div>
+
+    <div class="resultSub" id="screenSub">
+      <span class="chip" id="chipPer">Per share: —</span>
+      <span class="chip" id="chipLast">Last: —</span>
+    </div>
+
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <!-- Main panel -->
+  <div class="panel">
+
+    <div class="grid3">
+      <div class="field">
+        <div class="label">PRICE *</div>
+        <input id="price" type="number" inputmode="decimal" step="0.0001" placeholder="e.g. 50">
+      </div>
+      <div class="field">
+        <div class="label">SHARES *</div>
+        <input id="shares" type="number" inputmode="numeric" step="1" placeholder="e.g. 1000">
+      </div>
+      <div class="field">
+        <div class="label">LOSS $ *</div>
+        <input id="loss" type="number" inputmode="decimal" step="0.01" placeholder="e.g. 5000">
+      </div>
+    </div>
+
+    <div class="btnRow">
+      <button class="btn btnClear" onclick="allClear()">CLEAR</button>
+      <button class="btn btnEnter" onclick="calcAndStore()">ENTER</button>
+    </div>
+
+    <div class="sectionHead">
+      <div>Default Loss (optional)</div>
+      <div class="hint">tap to fill Loss$</div>
+    </div>
+
+    <div class="presetRow">
+      <button class="presetBtn" id="p0" onclick="applyPreset(0)">$3000</button>
+      <button class="presetBtn" id="p1" onclick="applyPreset(1)">$5000</button>
+      <button class="presetBtn" id="p2" onclick="applyPreset(2)">$10000</button>
+      <button class="presetBtn" id="p3" onclick="applyPreset(3)">$20000</button>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <div class="label">CUSTOM LOSS</div>
+        <input id="customLoss" type="number" inputmode="decimal" step="0.01" placeholder="e.g. 7500">
+      </div>
+      <div class="field">
+        <div class="label">UPDATE PRESET</div>
+        <select id="presetSelect">
+          <option value="0">Preset 1</option>
+          <option value="1">Preset 2</option>
+          <option value="2">Preset 3</option>
+          <option value="3">Preset 4</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid2b">
+      <button class="ghostBtn" onclick="useCustom()">Use Custom</button>
+      <button class="ghostBtn" onclick="updatePreset()">Update</button>
+    </div>
+
+    <!-- Bottom history button -->
+    <div class="bottomBar">
+      <button class="historyBtn" onclick="openHistory()">History</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- History sheet -->
+<div class="sheetBackdrop" id="sheetBackdrop" onclick="sheetBackdropClose(event)">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheetHeader">
+      <div class="t">History</div>
+      <div class="btns">
+        <button class="smallBtn" onclick="closeHistory()">Back to Calc</button>
+      </div>
+    </div>
+    <div class="sheetBody">
+      <div id="historyEmpty" class="empty" style="display:none;">No history (history clears when you CLOSE the app / reopen sl_app.html).</div>
+      <div id="historyList" class="list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =================== PASSWORD (added) =================== */
+// 🔑 CHANGE THIS PASSWORD
+const APP_PASSWORD = "1980";
+
+function pwClear(){
+  document.getElementById("pw").value = "";
+  document.getElementById("pwErr").textContent = "";
+  document.getElementById("pw").focus();
+}
+
+function pwUnlock(){
+  const v = document.getElementById("pw").value;
+  if(v === APP_PASSWORD){
+    document.getElementById("lock").style.display = "none";
+    document.getElementById("app").style.display = "flex";
+    document.getElementById("pwErr").textContent = "";
+    // focus first field
+    setTimeout(()=>document.getElementById("price").focus(), 50);
+  }else{
+    document.getElementById("pwErr").textContent = "Wrong password";
+  }
+}
+
+// Enter key to unlock
+document.addEventListener("keydown", (e)=>{
+  if(document.getElementById("lock").style.display !== "none"){
+    if(e.key === "Enter"){
+      e.preventDefault();
+      pwUnlock();
+    }
+  }
+});
+
+// Auto focus on load
+setTimeout(()=>document.getElementById("pw").focus(), 100);
+/* ======================================================== */
+
+
+/* ========= Presets (saved) ========= */
+const PRESET_KEY = "sl_loss_presets_tmp_v1";
+function defaultPresets(){ return [3000, 5000, 10000, 20000]; }
+function loadPresets(){
+  try{
+    const raw = localStorage.getItem(PRESET_KEY);
+    if(!raw) return defaultPresets();
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr) || arr.length !== 4) return defaultPresets();
+    return arr.map(v => Number(v)).map(v => (isFinite(v) && v>0) ? v : 0);
+  }catch(e){ return defaultPresets(); }
+}
+function savePresets(p){ localStorage.setItem(PRESET_KEY, JSON.stringify(p)); }
+function renderPresets(){
+  const p = loadPresets();
+  document.getElementById("p0").textContent = `$${p[0]}`;
+  document.getElementById("p1").textContent = `$${p[1]}`;
+  document.getElementById("p2").textContent = `$${p[2]}`;
+  document.getElementById("p3").textContent = `$${p[3]}`;
+}
+function applyPreset(i){
+  const p = loadPresets();
+  const v = Number(p[i]);
+  if(!(v>0)){ setWarn("Preset invalid. Update it with a positive number."); return; }
+  document.getElementById("loss").value = v;
+  setWarn("");
+}
+function useCustom(){
+  const v = Number(document.getElementById("customLoss").value);
+  if(!(v>0)){ setWarn("Custom Loss must be a positive number."); return; }
+  document.getElementById("loss").value = v;
+  setWarn("");
+}
+function updatePreset(){
+  const v = Number(document.getElementById("customLoss").value);
+  const idx = Number(document.getElementById("presetSelect").value);
+  if(!(v>0)){ setWarn("To update preset, enter a positive Custom Loss."); return; }
+  const p = loadPresets();
+  p[idx] = v;
+  savePresets(p);
+  renderPresets();
+  setWarn(`Preset ${idx+1} updated → $${v}`);
+}
+
+/* ========= Calculator Screen ========= */
+function fmt(x){
+  if(!isFinite(x)) return "—";
+  return Number(x.toFixed(6)).toString();
+}
+function nowStr(){
+  const d = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function setWarn(msg){ document.getElementById("warn").textContent = msg || ""; }
+function setScreen(sl, per, last){
+  document.getElementById("screenSL").textContent = isFinite(sl) ? fmt(sl) : "—";
+  document.getElementById("chipPer").textContent = `Per share: ${isFinite(per) ? fmt(per) : "—"}`;
+  document.getElementById("chipLast").textContent = `Last: ${last || "—"}`;
+}
+
+/* ========= Session History (RAM only) ========= */
+let sessionHistory = []; // {t, price, shares, loss, sl}
+
+function calcAndStore(){
+  setWarn("");
+
+  const price = Number(document.getElementById("price").value);
+  const shares = Number(document.getElementById("shares").value);
+  const loss = Number(document.getElementById("loss").value);
+
+  if(!(price>0) || !(shares>0) || !(loss>0)){
+    setWarn("Fill PRICE / SHARES / LOSS$ first.");
+    setScreen(NaN, NaN, "—");
+    return;
+  }
+
+  const per = loss / shares;
+  const sl = price - per;
+
+  setScreen(sl, per, nowStr());
+
+  sessionHistory.push({
+    t: nowStr(),
+    price, shares, loss, sl
+  });
+}
+
+function allClear(){
+  document.getElementById("price").value = "";
+  document.getElementById("shares").value = "";
+  document.getElementById("loss").value = "";
+  setWarn("");
+  setScreen(NaN, NaN, "cleared");
+  document.getElementById("price").focus();
+}
+
+/* ========= History Sheet ========= */
+function openHistory(){
+  renderHistory();
+  document.getElementById("sheetBackdrop").style.display = "flex";
+}
+function closeHistory(){
+  document.getElementById("sheetBackdrop").style.display = "none";
+  // keep history while app/page remains open
+}
+function sheetBackdropClose(e){
+  if(e.target.id === "sheetBackdrop") closeHistory();
+}
+function renderHistory(){
+  const list = document.getElementById("historyList");
+  const empty = document.getElementById("historyEmpty");
+  list.innerHTML = "";
+
+  if(sessionHistory.length === 0){
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+
+  const items = sessionHistory.slice().reverse(); // newest first
+  for(const r of items){
+    const div = document.createElement("div");
+    div.className = "rowItem";
+    div.innerHTML = `
+      <div class="rowTop">
+        <div>Time: ${r.t}</div>
+        <div><b>SL: ${fmt(r.sl)}</b></div>
+      </div>
+      <div class="rowMain">
+        <div class="k">Price</div><div class="v">${fmt(r.price)}</div>
+        <div class="k">Shares</div><div class="v">${r.shares}</div>
+        <div class="k">Loss$</div><div class="v">${fmt(r.loss)}</div>
+        <div class="k">SL</div><div class="v">${fmt(r.sl)}</div>
+      </div>
+    `;
+    list.appendChild(div);
+  }
+}
+
+/* Init */
+renderPresets();
+setScreen(NaN, NaN, "—");
+</script>
+</body>
+</html>
